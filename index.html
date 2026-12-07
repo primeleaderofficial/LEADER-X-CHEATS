@@ -1,0 +1,486 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEADER X CHEATS - Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#050b18;--cyan:#00c8ff;--blue:#087bff;--muted:#8ba5c8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#0c3470,transparent 48%),var(--bg);font:14px Segoe UI,Arial;color:#eaf5ff;display:grid;place-items:center;padding:24px}
+.shell{width:min(100%,1000px);border:1px solid #087bd8;border-radius:20px;background:linear-gradient(145deg,#09172e,#030813);box-shadow:0 0 38px #007bff22;padding:26px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #12365e;padding-bottom:18px;margin-bottom:22px}
+h1{font-size:21px;letter-spacing:2px;margin:0;color:var(--cyan)}
+header p,.small{color:var(--muted);font-size:12px}
+.card{background:#071226;border:1px solid #12365e;border-radius:14px;padding:20px;margin:14px 0}
+.login{max-width:430px;margin:38px auto}
+.hidden{display:none!important}
+h2{font-size:15px;color:#a9dfff}
+label{display:block;color:#a7bdd9;font-size:12px;margin:12px 0 6px}
+input{width:100%;border:1px solid #174a7b;background:#030b18;color:white;border-radius:8px;padding:12px;font:inherit}
+button{border:0;border-radius:9px;padding:11px 16px;background:linear-gradient(100deg,#087bff,#00bce9);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#102541;border:1px solid #1a4c78;color:#cceaff}
+button.danger{background:#4a1528;border:1px solid #8b3150;color:#ffb7c8}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{padding:15px;border-radius:10px;background:#0b1b33;border:1px solid #12365e}
+.stat strong{display:block;font-size:24px;color:var(--cyan)}
+.stat span{font-size:11px;color:var(--muted)}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #142c49;font-size:12px}
+th{color:#7ebbe9}
+td.key{font-family:Consolas;color:white;font-weight:bold}
+.status{border-radius:30px;padding:4px 8px;font-size:10px}
+.unused{background:#123a5a;color:#8cddff}
+.active{background:#103c31;color:#6ce8bd}
+.revoked{background:#481a2b;color:#ff9db4}
+.message{white-space:pre-wrap;padding:10px;margin:12px 0;background:#102541;color:#bfe8ff;border-radius:8px}
+.error{background:#401a29;color:#ffb6c8}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{padding:7px 9px;font-size:11px}
+@media(max-width:650px){.shell{padding:17px}.stats{grid-template-columns:1fr}.row{display:block}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="shell">
+
+<header>
+<div>
+<h1>LEADER X CHEATS</h1>
+<p>LICENSE CONTROL CENTER · ADMIN ONLY</p>
+</div>
+<div>
+<button id="logoutBtn" class="secondary hidden">SIGN OUT</button>
+</div>
+</header>
+
+<section id="loginView" class="card login">
+<h2>ADMIN SIGN IN</h2>
+<label>Admin email</label>
+<input id="email" type="email" placeholder="admin@example.com">
+<label>Password</label>
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" style="width:100%;margin-top:18px">SIGN IN</button>
+<div id="loginMsg" class="message hidden"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+
+<div class="stats">
+<div class="stat"><strong id="totalCount">0</strong><span>TOTAL KEYS</span></div>
+<div class="stat"><strong id="unusedCount">0</strong><span>UNUSED</span></div>
+<div class="stat"><strong id="activeCount">0</strong><span>ACTIVE / BOUND</span></div>
+</div>
+
+<section class="card">
+<h2>GENERATE ACTIVATION KEYS</h2>
+<div class="row">
+<div>
+<label>Number of keys (1–100)</label>
+<input id="quantity" type="number" min="1" max="100" value="10">
+</div>
+<div>
+<label>Key prefix</label>
+<input id="prefix" maxlength="8" value="PL">
+</div>
+<div>
+<button id="generateBtn">GENERATE KEYS</button>
+</div>
+</div>
+<div id="generateMsg" class="message hidden"></div>
+</section>
+
+<section class="card">
+<h2>LICENSE DATABASE</h2>
+<div class="row">
+<div><input id="search" placeholder="Search keys or status"></div>
+<div><button id="refreshBtn" class="secondary">REFRESH</button></div>
+<div><button id="migrateBtn" class="secondary">MIGRATE OLD KEYS</button></div>
+<div><button id="exportBtn" class="secondary">EXPORT CSV</button></div>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>ACTIVATION KEY</th>
+<th>STATUS</th>
+<th>CREATED</th>
+<th>DEVICE</th>
+<th>ACTION</th>
+</tr>
+</thead>
+<tbody id="licenseRows"></tbody>
+</table>
+</div>
+</section>
+</section>
+
+<p class="small" style="text-align:center">LEADER X CHEATS · License Administration</p>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+import {
+ getFirestore,
+ collection,
+ setDoc,
+ getDocs,
+ getDoc,
+ doc,
+ updateDoc,
+ deleteDoc,
+ serverTimestamp,
+ query,
+ orderBy
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+// FIREBASE CONFIG
+const firebaseConfig = {
+ apiKey: "AIzaSyBeSlv_2dtkS2ieZ40OWpSl_2cDTsHzDLE",
+ authDomain: "externel-55065.firebaseapp.com",
+ projectId: "externel-55065",
+ storageBucket: "externel-55065.firebasestorage.app",
+ messagingSenderId: "491145622789",
+ appId: "1:491145622789:web:2f35cc6925d855bd66f36c"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+
+let licenses = [];
+let busy = false;
+
+function msg(id,text,error=false){
+ const el=$(id);
+ el.textContent=text;
+ el.classList.remove('hidden','error');
+ if(error)el.classList.add('error');
+}
+
+function hide(id){
+ $(id).classList.add('hidden');
+}
+
+function makeKey(prefix){
+ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const bytes=new Uint8Array(12);
+ crypto.getRandomValues(bytes);
+ let s='';
+ for(let i=0;i<12;i++){
+  s+=chars[bytes[i]%chars.length];
+  if(i===3||i===7)s+='-';
+ }
+ return `${prefix}-${s}`;
+}
+
+function dateText(ts){
+ if(!ts)return '—';
+ try{return ts.toDate().toLocaleString()}
+ catch{return '—'}
+}
+
+function render(){
+ const search=$('search').value.trim().toLowerCase();
+
+ const rows=licenses.filter(x=>
+  x.key.toLowerCase().includes(search) ||
+  x.status.toLowerCase().includes(search)
+ );
+
+ $('totalCount').textContent=licenses.length;
+ $('unusedCount').textContent=licenses.filter(x=>x.status==='unused').length;
+ $('activeCount').textContent=licenses.filter(x=>x.status==='active').length;
+
+ const body=$('licenseRows');
+ body.replaceChildren();
+
+ if(!rows.length){
+  body.innerHTML='<tr><td colspan="5">No matching licenses.</td></tr>';
+  return;
+ }
+
+ for(const x of rows){
+  const tr=document.createElement('tr');
+
+  const key=document.createElement('td');
+  key.className='key';
+  key.textContent=x.key;
+
+  const status=document.createElement('td');
+  const badge=document.createElement('span');
+  badge.className='status '+x.status;
+  badge.textContent=x.status;
+  status.append(badge);
+
+  const created=document.createElement('td');
+  created.textContent=dateText(x.createdAt);
+
+  const device=document.createElement('td');
+  device.textContent=x.deviceHash?'BOUND':'—';
+
+  const action=document.createElement('td');
+  action.className='actions';
+
+  const copy=document.createElement('button');
+  copy.className='secondary';
+  copy.textContent='COPY';
+
+  copy.onclick=()=>{
+   navigator.clipboard.writeText(x.key)
+   .then(()=>copy.textContent='COPIED')
+   .catch(()=>alert(x.key));
+  };
+
+  action.append(copy);
+
+  if(x.status!=='revoked'){
+   const revoke=document.createElement('button');
+   revoke.className='danger';
+   revoke.textContent='REVOKE';
+   revoke.onclick=()=>revokeKey(x.id);
+   action.append(revoke);
+  }
+
+  tr.append(key,status,created,device,action);
+  body.append(tr);
+ }
+}
+
+async function load(){
+ const snap=await getDocs(
+  query(collection(db,'licenses'),orderBy('createdAt','desc'))
+ );
+
+ licenses=snap.docs.map(d=>({
+  id:d.id,
+  ...d.data(),
+  key:d.data().key||d.id,
+  status:d.data().status||'unused'
+ }));
+
+ render();
+}
+
+// ADMIN LOGIN
+$('loginBtn').onclick=async()=>{
+ hide('loginMsg');
+ $('loginBtn').disabled=true;
+
+ try{
+  await signInWithEmailAndPassword(
+   auth,
+   $('email').value.trim(),
+   $('password').value
+  );
+ }catch(e){
+  msg('loginMsg',friendly(e),true);
+ }finally{
+  $('loginBtn').disabled=false;
+ }
+};
+
+$('password').addEventListener('keydown',e=>{
+ if(e.key==='Enter')$('loginBtn').click();
+});
+
+$('logoutBtn').onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async user=>{
+ if(user){
+  $('loginView').classList.add('hidden');
+  $('dashboard').classList.remove('hidden');
+  $('logoutBtn').classList.remove('hidden');
+
+  try{await load()}
+  catch(e){alert('Could not load licenses: '+friendly(e))}
+ }else{
+  $('loginView').classList.remove('hidden');
+  $('dashboard').classList.add('hidden');
+  $('logoutBtn').classList.add('hidden');
+ }
+});
+
+// GENERATE KEYS
+$('generateBtn').onclick=async()=>{
+ if(busy)return;
+
+ let n=Number($('quantity').value);
+ let prefix=$('prefix').value.trim()
+  .toUpperCase()
+  .replace(/[^A-Z0-9]/g,'')
+  .slice(0,8)||'PL';
+
+ if(!Number.isInteger(n)||n<1||n>100){
+  msg('generateMsg','Choose a number from 1 to 100.',true);
+  return;
+ }
+
+ busy=true;
+ $('generateBtn').disabled=true;
+ hide('generateMsg');
+
+ try{
+  const existing=new Set(licenses.map(x=>x.key));
+  let made=[];
+
+  for(let i=0;i<n;i++){
+   let key;
+   do{key=makeKey(prefix)}
+   while(existing.has(key));
+
+   existing.add(key);
+
+   // DOCUMENT ID = ACTIVATION KEY
+   await setDoc(doc(db,'licenses',key),{
+    key:key,
+    uid:null,
+    status:'unused',
+    deviceHash:null,
+    createdAt:serverTimestamp(),
+    createdBy:auth.currentUser.uid,
+    revoked:false
+   });
+
+   made.push(key);
+  }
+
+  msg('generateMsg',
+   `Created ${made.length} key(s):\n${made.join('\n')}`
+  );
+
+  await load();
+
+ }catch(e){
+  msg('generateMsg',friendly(e),true);
+ }finally{
+  busy=false;
+  $('generateBtn').disabled=false;
+ }
+};
+
+// REVOKE
+async function revokeKey(id){
+ if(!confirm('Revoke this key?'))return;
+
+ try{
+  await updateDoc(doc(db,'licenses',id),{
+   status:'revoked',
+   revoked:true,
+   revokedAt:serverTimestamp()
+  });
+  await load();
+ }catch(e){
+  alert(friendly(e));
+ }
+}
+
+// MIGRATE OLD AUTO-ID DOCUMENTS
+$('migrateBtn').onclick=async()=>{
+ if(!confirm(
+  'Migrate old Auto-ID documents? Export CSV backup first.'
+ ))return;
+
+ const btn=$('migrateBtn');
+ btn.disabled=true;
+
+ try{
+  let moved=0;
+  let skipped=0;
+
+  for(const x of licenses){
+   if(x.id===x.key)continue;
+
+   const target=doc(db,'licenses',x.key);
+   const targetSnap=await getDoc(target);
+
+   // Do not overwrite an existing document
+   if(targetSnap.exists()){
+    skipped++;
+    continue;
+   }
+
+   const data={...x};
+   delete data.id;
+
+   if(data.uid===undefined)data.uid=null;
+
+   // Create new document first
+   await setDoc(target,data);
+
+   // Delete old Auto-ID document only after successful copy
+   await deleteDoc(doc(db,'licenses',x.id));
+
+   moved++;
+  }
+
+  await load();
+
+  alert(
+   `Migration complete!\nMoved: ${moved}\nSkipped: ${skipped}`
+  );
+
+ }catch(e){
+  alert('Migration stopped: '+friendly(e));
+ }finally{
+  btn.disabled=false;
+ }
+};
+
+// BUTTONS
+$('refreshBtn').onclick=()=>load().catch(e=>alert(friendly(e)));
+$('search').oninput=render;
+
+// EXPORT CSV
+$('exportBtn').onclick=()=>{
+ const csv=[
+  'key,status,createdAt,deviceBound',
+  ...licenses.map(x=>[
+   x.key,
+   x.status,
+   dateText(x.createdAt),
+   x.deviceHash?'yes':'no'
+  ].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(','))
+ ].join('\n');
+
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(
+  new Blob([csv],{type:'text/csv'})
+ );
+ a.download='leader-x-cheats-licenses.csv';
+ a.click();
+ URL.revokeObjectURL(a.href);
+};
+
+function friendly(e){
+ const c=e?.code||'';
+
+ if(c.includes('permission-denied'))
+  return 'Permission denied. Check Firestore Rules and Admin UID.';
+
+ if(c.includes('invalid-credential')||c.includes('user-not-found'))
+  return 'Incorrect admin email or password.';
+
+ if(c.includes('operation-not-allowed'))
+  return 'Enable Email/Password sign-in in Firebase Authentication.';
+
+ return e?.message||'Something went wrong.';
+}
+</script>
+</body>
+</html>
